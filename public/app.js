@@ -464,10 +464,26 @@ socket.on('answer-revealed', ({ correctAnswer, acceptableAnswers, explanation, e
   el.explanationText.textContent = explanation || '(Bu sual üçün əlavə qeyd yoxdur)';
 
   let accText = acceptableAnswers && acceptableAnswers.length > 1 ? ` (Qəbul olunan digər variantlar: ${acceptableAnswers.join(', ')})` : '';
+  let evalHtml = '';
+  if (Array.isArray(evaluations) && evaluations.length > 0) {
+    evalHtml = `
+      <div style="margin-top: 10px; padding-top: 8px; border-top: 1px solid #bae6fd; display: flex; flex-direction: column; gap: 6px;">
+        <div style="font-size: 0.82rem; font-weight: 700; color: #0369a1;">İştirakçıların cavabları:</div>
+        ${evaluations.map(ev => `
+          <div style="font-size: 0.85rem; display: flex; justify-content: space-between; gap: 8px;">
+            <span><b>${escapeHtml(ev.username)}:</b> ${escapeHtml(ev.submittedAnswer)}</span>
+            <span style="color: ${ev.isCorrect ? '#15803d' : '#dc2626'}; font-weight: 700;">${ev.isCorrect ? '+1 xal ✓' : '0 xal ✗'}</span>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
   el.teamAnswerDisplay.innerHTML = `
     <div style="margin-top: 10px; padding: 12px; background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 8px;">
-      <div><b>Komandanın cavabı:</b> <span style="color: ${isTeamCorrect ? '#15803d' : '#dc2626'}; font-weight: 700;">${escapeHtml(teamAnswer)} ${isTeamCorrect ? '✓ DÜZGÜNDÜR (+1 xal)' : '✗ SƏHV'}</span></div>
+      <div><b>Komandanın cavabı:</b> <span style="color: ${isTeamCorrect ? '#15803d' : '#dc2626'}; font-weight: 700;">${escapeHtml(teamAnswer)} ${isTeamCorrect ? '✓ DÜZGÜNDÜR' : '✗ SƏHV'}</span></div>
       ${accText ? `<div style="font-size: 0.85rem; color: #0284c7; margin-top: 6px;">${accText}</div>` : ''}
+      ${evalHtml}
     </div>
   `;
 
@@ -483,7 +499,12 @@ el.answerInput.addEventListener('keydown', (e) => {
 function submitAnswer() {
   const ans = el.answerInput.value.trim();
   if (!ans) return;
-  socket.emit('submit-answer', { answer: ans, isTeamAnswer: true });
+  socket.emit('submit-answer', {
+    answer: ans,
+    isTeamAnswer: true,
+    roomId: currentUser.roomId,
+    username: currentUser.username
+  });
 }
 
 // Host Buttons

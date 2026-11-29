@@ -27,7 +27,10 @@ const rooms = {};
 function normalizeAnswer(str) {
   if (!str) return '';
   return str
+    .replace(/İ/g, 'i')
+    .replace(/I/g, 'ı')
     .toLowerCase()
+    .replace(/\u0307/g, '')
     .replace(/[.,\/#!$%\^&\*;:{}=\-_`~()'"?]/g, '')
     .replace(/\s+/g, ' ')
     .trim();
@@ -156,7 +159,7 @@ function proceedToDiscussion(roomId) {
 
 function revealRoomAnswer(roomId) {
   const room = rooms[roomId];
-  if (!room) return;
+  if (!room || room.gameState === 'revealing') return;
 
   if (room.timerInterval) {
     clearInterval(room.timerInterval);
@@ -279,7 +282,7 @@ io.on('connection', (socket) => {
             isMuted: true,
             isSpeaking: false,
             score: oldScore || 0,
-            answer: ''
+            answer: u.answer || ''
           };
           break;
         }
@@ -394,20 +397,40 @@ io.on('connection', (socket) => {
   });
 
   // Submit Answer
-  socket.on('submit-answer', ({ answer, isTeamAnswer }) => {
-    const room = rooms[socket.roomId];
+  socket.on('submit-answer', ({ answer, isTeamAnswer, roomId, username }) => {
+    if (!answer || !answer.trim()) return;
+
+    const targetRoomId = socket.roomId || (roomId ? roomId.trim().toUpperCase() : '');
+    const room = rooms[targetRoomId];
     if (!room || (room.gameState !== 'discussing' && room.gameState !== 'reading')) return;
 
-    if (room.users[socket.id]) {
-      room.users[socket.id].answer = answer.trim();
+    if (socket.roomId !== targetRoomId) {
+      socket.join(targetRoomId);
+      socket.roomId = targetRoomId;
     }
+    if (!socket.username && username) {
+      socket.username = username;
+    }
+    if (!room.users[socket.id]) {
+      room.users[socket.id] = {
+        id: socket.id,
+        username: socket.username || username || 'İştirakçı',
+        isMuted: true,
+        isSpeaking: false,
+        score: 0,
+        answer: ''
+      };
+    }
+
+    const cleanAns = answer.trim();
+    room.users[socket.id].answer = cleanAns;
 
     // If marked as team answer or submitted by captain
     if (isTeamAnswer || room.hostSocketId === socket.id || !room.teamAnswer) {
-      room.teamAnswer = answer.trim();
+      room.teamAnswer = cleanAns;
     }
 
-    socket.emit('answer-recorded', { answer: answer.trim() });
+    socket.emit('answer-recorded', { answer: cleanAns });
     broadcastRoomUpdate(room.id);
   });
 
