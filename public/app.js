@@ -102,18 +102,18 @@ const el = {
   newQExplanation: document.getElementById('new-q-explanation')
 };
 
-// Initialize Stats
+// Initialize Stats — həmişə serverdən real sayı götür
 function fetchStats() {
-  fetch('/api/stats')
+  fetch('/api/stats?t=' + Date.now())   // cache-bypass
     .then(r => r.json())
     .then(data => {
-      if (el.statTotal) el.statTotal.textContent = data.total;
-      if (el.statIdman) el.statIdman.textContent = data.idman;
-      if (el.statFilm) el.statFilm.textContent = data.film;
-      if (el.statMusiqi) el.statMusiqi.textContent = data.musiqi;
+      if (el.statTotal)      el.statTotal.textContent      = data.total;
+      if (el.statIdman)      el.statIdman.textContent      = data.idman;
+      if (el.statFilm)       el.statFilm.textContent       = data.film;
+      if (el.statMusiqi)     el.statMusiqi.textContent     = data.musiqi;
       if (el.statMifologiya) el.statMifologiya.textContent = data.mifologiya;
     })
-    .catch(e => console.log('Stats error:', e));
+    .catch(() => {});
 }
 fetchStats();
 
