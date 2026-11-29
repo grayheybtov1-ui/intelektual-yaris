@@ -236,6 +236,7 @@ io.on('connection', (socket) => {
       teamAnswer: '',
       chatHistory: [
         {
+          id: `sys-${Date.now()}-init`,
           sender: 'Sistem',
           text: `Otaq yaradıldı! Otaq kodu: ${roomId}. Dostlarınız bu kodla qoşula bilər.`,
           time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
@@ -253,34 +254,64 @@ io.on('connection', (socket) => {
   });
 
   // Join existing room
-  socket.on('join-room', ({ roomId, username }) => {
+  socket.on('join-room', ({ roomId, username, isRejoin }) => {
     const targetRoomId = roomId ? roomId.trim().toUpperCase() : '';
     const room = rooms[targetRoomId];
 
     if (!room) {
-      socket.emit('error-msg', 'Bu kodla otaq tapılmadı! Zəhmət olmasa kodu düzgün daxil edin.');
+      if (!isRejoin) {
+        socket.emit('error-msg', 'Bu kodla otaq tapılmadı! Zəhmət olmasa kodu düzgün daxil edin.');
+      }
       return;
     }
 
-    room.users[socket.id] = {
-      id: socket.id,
-      username: username || `İştirakçı ${Object.keys(room.users).length + 1}`,
-      isMuted: true,
-      isSpeaking: false,
-      score: 0,
-      answer: ''
-    };
+    // Remove stale user entry with same username on rejoin
+    if (isRejoin && username) {
+      for (const [oldId, u] of Object.entries(room.users)) {
+        if (u.username === username && oldId !== socket.id) {
+          const wasHost = room.hostSocketId === oldId;
+          const oldScore = u.score;
+          delete room.users[oldId];
+          if (wasHost) room.hostSocketId = socket.id;
+          room.users[socket.id] = {
+            id: socket.id,
+            username,
+            isMuted: true,
+            isSpeaking: false,
+            score: oldScore || 0,
+            answer: ''
+          };
+          break;
+        }
+      }
+    }
+
+    if (!room.users[socket.id]) {
+      room.users[socket.id] = {
+        id: socket.id,
+        username: username || `İştirakçı ${Object.keys(room.users).length + 1}`,
+        isMuted: true,
+        isSpeaking: false,
+        score: 0,
+        answer: ''
+      };
+    }
 
     socket.join(targetRoomId);
     socket.roomId = targetRoomId;
     socket.username = room.users[socket.id].username;
 
-    room.chatHistory.push({
-      sender: 'Sistem',
-      text: `${socket.username} otağa daxil oldu.`,
-      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      system: true
-    });
+    if (!isRejoin) {
+      const joinMsg = {
+        id: `sys-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        sender: 'Sistem',
+        text: `${socket.username} otağa daxil oldu.`,
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        system: true
+      };
+      room.chatHistory.push(joinMsg);
+      io.to(targetRoomId).emit('new-chat', joinMsg);
+    }
 
     socket.emit('room-joined', { roomId: targetRoomId, isHost: room.hostSocketId === socket.id });
     // Notify existing peers for WebRTC
@@ -304,6 +335,7 @@ io.on('connection', (socket) => {
     }
 
     room.chatHistory.push({
+      id: `sys-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       sender: 'Sistem',
       text: `Otaq parametrləri yeniləndi: Müzakirə vaxtı ${room.settings.discussTime / 60} dəqiqə, Mövzu: ${room.settings.category.toUpperCase()}`,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
@@ -394,12 +426,39 @@ io.on('connection', (socket) => {
   });
 
   // Chat message
-  socket.on('send-chat', ({ text }) => {
-    const room = rooms[socket.roomId];
-    if (!room || !text || !text.trim()) return;
+  socket.on('send-chat', ({ text, roomId, username }) => {
+    if (!text || !text.trim()) return;
+
+    // Recover room attachment if socket reconnected
+    const targetRoomId = socket.roomId || (roomId ? roomId.trim().toUpperCase() : '');
+    const room = rooms[targetRoomId];
+    if (!room) {
+      socket.emit('error-msg', 'Otaq bağlantısı tapılmadı. Səhifəni yeniləyib otağa yenidən qoşulun.');
+      return;
+    }
+
+    if (socket.roomId !== targetRoomId) {
+      socket.join(targetRoomId);
+      socket.roomId = targetRoomId;
+    }
+    if (!socket.username && username) {
+      socket.username = username;
+    }
+    if (!room.users[socket.id]) {
+      room.users[socket.id] = {
+        id: socket.id,
+        username: socket.username || username || 'İştirakçı',
+        isMuted: true,
+        isSpeaking: false,
+        score: 0,
+        answer: ''
+      };
+      broadcastRoomUpdate(targetRoomId);
+    }
 
     const msg = {
-      sender: socket.username || 'Anonim',
+      id: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      sender: socket.username || username || 'Anonim',
       text: text.trim(),
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       isHost: room.hostSocketId === socket.id,
@@ -407,6 +466,9 @@ io.on('connection', (socket) => {
     };
 
     room.chatHistory.push(msg);
+    if (room.chatHistory.length > 200) {
+      room.chatHistory = room.chatHistory.slice(-100);
+    }
     io.to(room.id).emit('new-chat', msg);
   });
 
@@ -477,12 +539,15 @@ io.on('connection', (socket) => {
     socket.to(roomId).emit('peer-left', { peerId: socket.id });
 
     if (departingUser) {
-      room.chatHistory.push({
+      const leaveMsg = {
+        id: `sys-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         sender: 'Sistem',
         text: `${departingUser.username} otaqdan ayrıldı.`,
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         system: true
-      });
+      };
+      room.chatHistory.push(leaveMsg);
+      io.to(roomId).emit('new-chat', leaveMsg);
     }
 
     const remainingUserIds = Object.keys(room.users);
@@ -496,6 +561,7 @@ io.on('connection', (socket) => {
       if (room.hostSocketId === socket.id) {
         room.hostSocketId = remainingUserIds[0];
         room.chatHistory.push({
+          id: `sys-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
           sender: 'Sistem',
           text: `Yeni otaq rəhbəri (Kapitan): ${room.users[room.hostSocketId].username}`,
           time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),

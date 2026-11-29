@@ -11,6 +11,7 @@ let currentUser = {
 };
 
 let currentRoom = null;
+let renderedChatIds = new Set();
 let localStream = null;
 let peerConnections = {}; // peerId -> RTCPeerConnection
 let audioContext = null;
@@ -336,7 +337,22 @@ el.btnJoinRoom.addEventListener('click', () => {
 });
 
 // Room Created / Joined
+socket.on('connect', () => {
+  currentUser.id = socket.id;
+  if (currentUser.roomId && currentUser.username) {
+    socket.emit('join-room', {
+      roomId: currentUser.roomId,
+      username: currentUser.username,
+      isRejoin: true
+    });
+  }
+});
+
 socket.on('room-created', ({ roomId }) => {
+  if (currentUser.roomId !== roomId) {
+    el.chatMessages.innerHTML = '';
+    renderedChatIds.clear();
+  }
   currentUser.roomId = roomId;
   currentUser.isHost = true;
   el.roomCodeDisplay.textContent = roomId;
@@ -345,6 +361,10 @@ socket.on('room-created', ({ roomId }) => {
 });
 
 socket.on('room-joined', ({ roomId, isHost }) => {
+  if (currentUser.roomId !== roomId) {
+    el.chatMessages.innerHTML = '';
+    renderedChatIds.clear();
+  }
   currentUser.roomId = roomId;
   currentUser.isHost = isHost;
   el.roomCodeDisplay.textContent = roomId;
@@ -531,18 +551,30 @@ socket.on('room-update', (room) => {
       <div class="user-score">${u.score} xal</div>
     </div>
   `).join('');
+
+  // Sync missed chat history (including system messages on join)
+  if (Array.isArray(room.chatHistory)) {
+    room.chatHistory.forEach(msg => renderChatBubble(msg));
+  }
 });
 
 // Chat System
 el.btnSendChat.addEventListener('click', sendChatMessage);
 el.chatInput.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter') sendChatMessage();
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    sendChatMessage();
+  }
 });
 
 function sendChatMessage() {
   const text = el.chatInput.value.trim();
   if (!text) return;
-  socket.emit('send-chat', { text });
+  socket.emit('send-chat', {
+    text,
+    roomId: currentUser.roomId,
+    username: currentUser.username
+  });
   el.chatInput.value = '';
 }
 
@@ -551,6 +583,10 @@ socket.on('new-chat', (msg) => {
 });
 
 function renderChatBubble(msg) {
+  const msgKey = msg.id || `${msg.sender}-${msg.time}-${msg.text}`;
+  if (renderedChatIds.has(msgKey)) return;
+  renderedChatIds.add(msgKey);
+
   const div = document.createElement('div');
   div.className = `chat-bubble ${msg.system ? 'system' : ''}`;
   div.innerHTML = `
