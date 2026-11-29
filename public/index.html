@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ZƏKA ARENASI - İntellektual Yarış və Məşq Klubu</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧠</text></svg>">
+</head>
+<body>
+
+  <!-- Top Navigation Header -->
+  <header class="app-header">
+    <div class="logo-area">
+      <div class="logo-icon">Z</div>
+      <div class="logo-text">
+        <h1>Zəka Arenası</h1>
+        <p>İntellektual Oyunlar Hazırlıq Platforması</p>
+      </div>
+    </div>
+
+    <div class="header-status">
+      <div id="badge-room-code" class="badge-room-code" title="Otaq Kodu">
+        <span>Otaq:</span>
+        <b id="display-room-code">---</b>
+        <button id="btn-copy-code" class="btn-action-sm" style="padding: 2px 8px; font-size: 0.75rem;">📋 Kopyala</button>
+      </div>
+      <button id="btn-open-bank" class="btn-action-sm" style="border-color: var(--bright-yellow);">📚 Sual Bankı</button>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="main-container">
+
+    <!-- LOBBY VIEW (Create / Join Room) -->
+    <section id="lobby-view" class="lobby-view">
+
+      <!-- Stats Banner -->
+      <div class="stats-banner glass-panel">
+        <div class="stat-pill">
+          <span class="num" id="stat-total">100+</span>
+          <span class="label">Bazada Elit Sual</span>
+        </div>
+        <div class="stat-pill">
+          <span class="num" id="stat-idman">25</span>
+          <span class="label">⚽ İdman</span>
+        </div>
+        <div class="stat-pill">
+          <span class="num" id="stat-film">25</span>
+          <span class="label">🎬 Film</span>
+        </div>
+        <div class="stat-pill">
+          <span class="num" id="stat-musiqi">25</span>
+          <span class="label">🎵 Musiqi</span>
+        </div>
+        <div class="stat-pill">
+          <span class="num" id="stat-mifologiya">25</span>
+          <span class="label">⚡ Mifologiya</span>
+        </div>
+      </div>
+
+      <!-- Create Room Card -->
+      <div class="lobby-card glass-panel">
+        <h2>👑 Yeni Otaq Aç (Kapitan)</h2>
+        <p class="desc">
+          Komandanız üçün xüsusi otaq yaradın. Kod vasitəsilə komanda yoldaşlarınız fərqli yerlərdən qoşularaq həm səsli danışacaq, həm də yazışaraq sualları müzakirə edəcək.
+        </p>
+
+        <div class="form-group">
+          <label for="create-username">Adınız və ya Ləqəbiniz:</label>
+          <input type="text" id="create-username" class="form-control" placeholder="Məs: Fərid (Kapitan)" value="Kapitan">
+        </div>
+
+        <div class="form-group">
+          <label for="create-discuss-time">Müzakirə Vaxtı (Seçiminiz):</label>
+          <select id="create-discuss-time" class="form-control">
+            <option value="60" selected>1 Dəqiqə (Standart ÇGK formatı)</option>
+            <option value="120">2 Dəqiqə (Geniş müzakirə)</option>
+            <option value="180">3 Dəqiqə</option>
+            <option value="240">4 Dəqiqə</option>
+            <option value="300">5 Dəqiqə (Dərin analiz)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="create-category">Sual Mövzusu:</label>
+          <select id="create-category" class="form-control">
+            <option value="all" selected>🌟 Bütün Mövzular (Qarışıq - Turnir Forması)</option>
+            <option value="idman">⚽ İdman</option>
+            <option value="film">🎬 Film və Kino sənəti</option>
+            <option value="musiqi">🎵 Musiqi</option>
+            <option value="mifologiya">⚡ Mifologiya və Əfsanələr</option>
+            <option value="qarisiq">🧠 Məntiq və Ümumi Dünya Görüşü</option>
+          </select>
+        </div>
+
+        <div style="font-size: 0.8rem; color: var(--accent-yellow); margin-top: 5px;">
+          ⏱️ Sual oxuma vaxtı: <b>30 saniyə</b> avtomatik ayrılır.
+        </div>
+
+        <button id="btn-create-room" class="btn-primary">
+          🚀 Otağı Yarat və Daxil Ol
+        </button>
+      </div>
+
+      <!-- Join Room Card -->
+      <div class="lobby-card glass-panel">
+        <h2>👥 Mövcud Otağa Qoşul</h2>
+        <p class="desc">
+          Kapitanın sizə verdiyi <b>Otaq Kodunu</b> (məs: ZKA-7412) daxil edərək komandanıza dərhal qoşulun. Səsli rabitə və canlı söhbət otağa girən kimi aktivləşəcək.
+        </p>
+
+        <div class="form-group">
+          <label for="join-username">Adınız:</label>
+          <input type="text" id="join-username" class="form-control" placeholder="Məs: Rəşad" value="">
+        </div>
+
+        <div class="form-group">
+          <label for="join-room-code">Otaq Kodu:</label>
+          <input type="text" id="join-room-code" class="form-control" placeholder="Məs: ZKA-4920" style="text-transform: uppercase; font-weight: 800; letter-spacing: 2px;">
+        </div>
+
+        <button id="btn-join-room" class="btn-secondary" style="margin-top: auto;">
+          🔑 Otağa Daxil Ol
+        </button>
+      </div>
+
+    </section>
+
+    <!-- GAME ARENA VIEW (Voice + Stage + Chat) -->
+    <section id="arena-view" class="arena-view" style="display: none;">
+
+      <!-- Left / Center: Question & Interactive Area -->
+      <div class="arena-main">
+
+        <!-- Voice & Controls Toolbar -->
+        <div class="voice-toolbar glass-panel">
+          <div class="voice-status-group">
+            <button id="btn-mic-toggle" class="btn-mic muted">
+              <span id="mic-icon">🔇</span>
+              <span id="mic-text">Səsi Aç</span>
+            </button>
+            <span style="font-size: 0.8rem; color: var(--text-muted);">
+              Səsli söhbət aktivdir (WebRTC). Kim danışırsa avatarı parıldayacaq.
+            </span>
+          </div>
+
+          <!-- Host-only game controls -->
+          <div id="host-controls" class="host-controls" style="display: none;">
+            <button id="btn-start-game" class="btn-primary" style="padding: 8px 18px; font-size: 0.9rem;">
+              ▶️ Yarışa Başla
+            </button>
+            <button id="btn-skip-reading" class="btn-action-sm" style="display: none;">
+              ⏩ Müzakirəyə Keç
+            </button>
+            <button id="btn-force-reveal" class="btn-action-sm" style="display: none;">
+              🏁 Cavabı Açıqla
+            </button>
+            <button id="btn-next-question" class="btn-secondary" style="padding: 8px 16px; font-size: 0.9rem; display: none;">
+              Növbəti Sual ➡️
+            </button>
+          </div>
+        </div>
+
+        <!-- Question Stage -->
+        <div class="question-stage glass-panel">
+          <div class="stage-header">
+            <div style="display: flex; align-items: center; gap: 12px;">
+              <span id="round-display" style="font-weight: 900; color: var(--bright-yellow); font-size: 1.1rem;">Sual #1</span>
+              <span id="phase-badge" class="phase-pill reading">Gözləmə Rejimi</span>
+            </div>
+
+            <div class="timer-container">
+              <div id="timer-display" class="timer-box">00:30</div>
+            </div>
+          </div>
+
+          <div class="question-body">
+            <div id="question-category" class="question-category">MÖVZU: HAZIRLIQ</div>
+            <div id="question-text" class="question-text">
+              Komanda yoldaşlarınızı gözləyin. Kapitan yuxarıdakı "Yarışa Başla" düyməsini sıxdıqda intellektual sual ekranda görünəcək. Əvvəlcə 30 saniyə oxuma vaxtı, ardınca isə seçilmiş müddət ərzində müzakirə vaxtı veriləcək.
+            </div>
+          </div>
+
+          <!-- Manual Answer Input (No multiple choices!) -->
+          <div id="answer-section" class="answer-section" style="display: none;">
+            <div style="font-size: 0.85rem; color: var(--bright-yellow); margin-bottom: 8px; font-weight: 700;">
+              ✍️ Cavabı əl ilə daxil edin (variantlar yoxdur, dəqiq cavab yazın):
+            </div>
+            <div class="answer-form">
+              <input type="text" id="answer-input" class="answer-input" placeholder="Cavabınızı bura yazın və 'Cavabı Təsdiqlə' sıxın..." autocomplete="off">
+              <button id="btn-submit-answer" class="btn-primary" style="padding: 0 24px;">Cavabı Təsdiqlə</button>
+            </div>
+            <div id="answer-status" style="margin-top: 8px; font-size: 0.9rem;"></div>
+          </div>
+
+          <!-- Reveal Box -->
+          <div id="reveal-box" class="reveal-box" style="display: none;">
+            <h3>🎯 Düzgün Cavab:</h3>
+            <div id="correct-answer-text" class="correct-answer-display">---</div>
+            <div id="team-answer-display"></div>
+            <div style="margin-top: 12px; font-size: 0.9rem; font-weight: 700; color: var(--bright-yellow);">📖 Məntiqi İzah və Mənbə:</div>
+            <div id="explanation-text" class="explanation-text">---</div>
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- Right Column: User list + Realtime Chat -->
+      <div class="arena-sidebar">
+
+        <!-- Connected Players -->
+        <div class="user-list-card glass-panel">
+          <div class="sidebar-title">
+            <span>Komanda İştirakçıları</span>
+            <span id="user-count-badge" style="font-size: 0.75rem; color: #ffeb3b;">1</span>
+          </div>
+          <div id="user-list">
+            <!-- Rendered via JS -->
+          </div>
+        </div>
+
+        <!-- Real-Time Text Chat -->
+        <div class="chat-card glass-panel">
+          <div class="sidebar-title">
+            <span>💬 Komanda Çatı</span>
+          </div>
+          <div id="chat-messages" class="chat-messages">
+            <!-- Messages -->
+          </div>
+          <div class="chat-form">
+            <input type="text" id="chat-input" class="chat-input" placeholder="Müzakirə üçün yazın..." autocomplete="off">
+            <button id="btn-send-chat" class="btn-send">Göndər</button>
+          </div>
+        </div>
+
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- Question Bank & Manager Modal -->
+  <div id="bank-modal" class="modal-overlay">
+    <div class="modal-content glass-panel">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <h2 style="color: var(--bright-yellow);">📚 İntellektual Sual Bankı və Redaktor</h2>
+        <button id="btn-close-bank" class="btn-action-sm">✕ Bağla</button>
+      </div>
+
+      <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 16px;">
+        Buradan bazaya öz intellektual suallarınızı əlavə edə bilərsiniz. Sistem bütün sualları yaddaşda saxlayır və yarış zamanı təsadüfi qaydada təqdim edir.
+      </p>
+
+      <div class="form-group" style="margin-bottom: 12px;">
+        <label>Mövzu Kateqoriyası:</label>
+        <select id="new-q-category" class="form-control">
+          <option value="idman">⚽ İdman</option>
+          <option value="film">🎬 Film</option>
+          <option value="musiqi">🎵 Musiqi</option>
+          <option value="mifologiya">⚡ Mifologiya</option>
+          <option value="qarisiq">🧠 Qarışıq / Məntiq</option>
+        </select>
+      </div>
+
+      <div class="form-group" style="margin-bottom: 12px;">
+        <label>Sualın Mətni (Düşündürücü və məntiqi ÇGK sualı):</label>
+        <textarea id="new-q-text" class="form-control" rows="4" placeholder="Məsələn: Bu futbolçunun ilk zamanlarda siqaret asılılığının olduğu deyilsə də..."></textarea>
+      </div>
+
+      <div class="form-group" style="margin-bottom: 12px;">
+        <label>Dəqiq Cavab:</label>
+        <input type="text" id="new-q-answer" class="form-control" placeholder="Məsələn: Johan Cruyff">
+      </div>
+
+      <div class="form-group" style="margin-bottom: 12px;">
+        <label>Qəbul edilə bilən digər variantlar (vergüllə ayırın):</label>
+        <input type="text" id="new-q-acceptable" class="form-control" placeholder="Cruyff, Yohan Kroyf, Kroyff">
+      </div>
+
+      <div class="form-group" style="margin-bottom: 16px;">
+        <label>Məntiqi İzah və Mənbə:</label>
+        <textarea id="new-q-explanation" class="form-control" rows="2" placeholder="Sualın arxasındakı fakt və məntiqi əlaqə..."></textarea>
+      </div>
+
+      <button id="btn-add-question" class="btn-primary" style="width: 100%;">
+        ➕ Sualı Bazaya Əlavə Et
+      </button>
+    </div>
+  </div>
+
+  <!-- Hidden Container for Remote WebRTC Audio Elements -->
+  <div id="remote-audios" style="display: none;"></div>
+
+  <!-- Audio Synthesizer & Client App Scripts -->
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="audio.js"></script>
+  <script src="app.js"></script>
+
+</body>
+</html>
