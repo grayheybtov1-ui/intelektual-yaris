@@ -450,7 +450,7 @@ socket.on('question-started', ({ round, category, question, readTime, discussTim
 
 // Answer Recorded
 socket.on('answer-recorded', ({ answer }) => {
-  el.answerStatus.innerHTML = `<span style="color: #4caf50;">✓ Cavabınız qeyd edildi: <b>${escapeHtml(answer)}</b></span>`;
+  el.answerStatus.innerHTML = `<span style="color: #15803d; font-weight: 600;">✓ Cavabınız qeyd edildi: <b>${escapeHtml(answer)}</b></span>`;
 });
 
 // Answer Revealed
@@ -465,9 +465,9 @@ socket.on('answer-revealed', ({ correctAnswer, acceptableAnswers, explanation, e
 
   let accText = acceptableAnswers && acceptableAnswers.length > 1 ? ` (Qəbul olunan digər variantlar: ${acceptableAnswers.join(', ')})` : '';
   el.teamAnswerDisplay.innerHTML = `
-    <div style="margin-top: 10px; padding: 10px; background: rgba(0,0,0,0.3); border-radius: 6px;">
-      <div><b>Komandanın cavabı:</b> <span style="color: ${isTeamCorrect ? '#4caf50' : '#ff4d4d'}">${escapeHtml(teamAnswer)} ${isTeamCorrect ? '✓ DÜZGÜNDÜR (+1 xal)' : '✗ SƏHV'}</span></div>
-      ${accText ? `<div style="font-size: 0.85rem; color: #ffeb3b; margin-top: 4px;">${accText}</div>` : ''}
+    <div style="margin-top: 10px; padding: 12px; background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 8px;">
+      <div><b>Komandanın cavabı:</b> <span style="color: ${isTeamCorrect ? '#15803d' : '#dc2626'}; font-weight: 700;">${escapeHtml(teamAnswer)} ${isTeamCorrect ? '✓ DÜZGÜNDÜR (+1 xal)' : '✗ SƏHV'}</span></div>
+      ${accText ? `<div style="font-size: 0.85rem; color: #0284c7; margin-top: 6px;">${accText}</div>` : ''}
     </div>
   `;
 
@@ -545,7 +545,7 @@ socket.on('room-update', (room) => {
         </div>
         <div>
           <div class="user-name">${escapeHtml(u.username)} ${u.isHost ? '👑' : ''}</div>
-          <div style="font-size: 0.75rem; color: #ffeb3b;">${u.hasSubmitted ? '📝 Cavab verdi' : 'Gözləyir...'}</div>
+          <div style="font-size: 0.75rem; color: #0284c7;">${u.hasSubmitted ? '📝 Cavab verdi' : 'Gözləyir...'}</div>
         </div>
       </div>
       <div class="user-score">${u.score} xal</div>
